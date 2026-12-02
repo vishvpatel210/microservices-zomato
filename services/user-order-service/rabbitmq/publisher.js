@@ -1,20 +1,15 @@
 const { getChannel , QUEUE} = require("./connection");
 
 const publisherOrderEvent = async (event)=>{
-    try{
-        const channel = getChannel();
+    const channel = getChannel();
 
-        if(!channel){
-            console.log("Rebbitmq channel is not available");
-        }
-
-        channel.sendToQueue(QUEUE,Buffer.from(JSON.stringify(event)),{persistent:true});
-
-        console.log("order event published succesfully");
+    if(!channel){
+        throw new Error("RabbitMQ channel is not available");
     }
-    catch(err){
-        console.log(err);
-    }
+
+    channel.sendToQueue(QUEUE,Buffer.from(JSON.stringify(event)),{persistent:true});
+
+    console.log("order event published succesfully");
 }
 
 module.exports = {publisherOrderEvent};

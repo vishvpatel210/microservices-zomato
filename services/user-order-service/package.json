@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "start": "node server.js"
+  },
   "dependencies": {
     "amqplib": "^2.4.1",
     "bcryptjs": "^3.0.3",

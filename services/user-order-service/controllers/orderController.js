@@ -53,20 +53,28 @@ const createOrder = async (req, res) => {
 
         const order = result.rows[0];
 
-        // Publish event to RabbitMQ
-        await publisherOrderEvent({
-            type: "order.created",
-            orderId: order.id,
-            userId: order.user_id,
-            restaurantId: order.restaurant_id,
-            items: order.items,
-            totalAmount: order.total_amount,
-            deliveryAddress: order.delivery_address
-        });
+        let eventPublished = false;
+
+        try {
+            await publisherOrderEvent({
+                type: "order.created",
+                orderId: order.id,
+                userId: order.user_id,
+                restaurantId: order.restaurant_id,
+                items: order.items,
+                totalAmount: order.total_amount,
+                deliveryAddress: order.delivery_address
+            });
+
+            eventPublished = true;
+        } catch (error) {
+            console.error("Publish order.created failed:", error.message);
+        }
 
         return res.status(201).json({
             message: "Order created successfully",
-            order
+            order,
+            eventPublished
         });
 
     } catch (error) {
@@ -209,17 +217,25 @@ const cancelOrder = async (req, res) => {
 
         const updatedOrder = result.rows[0];
 
-        // Publish cancellation event to RabbitMQ
-        await publisherOrderEvent({
-            type: "order.cancelled",
-            orderId: updatedOrder.id,
-            userId: updatedOrder.user_id,
-            restaurantId: updatedOrder.restaurant_id
-        });
+        let eventPublished = false;
+
+        try {
+            await publisherOrderEvent({
+                type: "order.cancelled",
+                orderId: updatedOrder.id,
+                userId: updatedOrder.user_id,
+                restaurantId: updatedOrder.restaurant_id
+            });
+
+            eventPublished = true;
+        } catch (error) {
+            console.error("Publish order.cancelled failed:", error.message);
+        }
 
         return res.status(200).json({
             message: "Order cancelled successfully",
-            order: updatedOrder
+            order: updatedOrder,
+            eventPublished
         });
 
     } catch (error) {

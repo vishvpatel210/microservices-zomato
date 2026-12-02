@@ -1,9 +1,23 @@
+const mongoose = require("mongoose");
 
-const Restaurant = require("../models/Restaurant");
+const Restaurant = require("../model/Restaurant");
 
-// =====================================
-// CREATE RESTAURANT
-// =====================================
+const UPDATABLE_FIELDS = ["name", "description", "address", "city", "image", "rating", "isOpen"];
+
+const isValidObjectId = (id) => mongoose.isValidObjectId(id);
+
+const pickUpdates = (body) => {
+    const updates = {};
+
+    for (const field of UPDATABLE_FIELDS) {
+        if (body[field] !== undefined) {
+            updates[field] = body[field];
+        }
+    }
+
+    return updates;
+};
+
 const createRestaurant = async (req, res) => {
     try {
         const {
@@ -42,16 +56,22 @@ const createRestaurant = async (req, res) => {
     }
 };
 
-
-// =====================================
-// GET ALL RESTAURANTS
-// =====================================
 const getRestaurants = async (req, res) => {
     try {
-        const restaurants = await Restaurant.find();
+        const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+
+        const restaurants = await Restaurant.find()
+            .skip((page - 1) * limit)
+            .limit(limit);
+
+        const total = await Restaurant.countDocuments();
 
         return res.status(200).json({
             count: restaurants.length,
+            total,
+            page,
+            limit,
             restaurants
         });
 
@@ -64,12 +84,14 @@ const getRestaurants = async (req, res) => {
     }
 };
 
-
-// =====================================
-// GET SINGLE RESTAURANT
-// =====================================
 const getRestaurantById = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.id)) {
+            return res.status(400).json({
+                message: "Invalid restaurant ID"
+            });
+        }
+
         const restaurant = await Restaurant.findById(req.params.id);
 
         if (!restaurant) {
@@ -91,15 +113,25 @@ const getRestaurantById = async (req, res) => {
     }
 };
 
-
-// =====================================
-// UPDATE RESTAURANT
-// =====================================
 const updateRestaurant = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.id)) {
+            return res.status(400).json({
+                message: "Invalid restaurant ID"
+            });
+        }
+
+        const updates = pickUpdates(req.body);
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                message: "No valid fields to update"
+            });
+        }
+
         const restaurant = await Restaurant.findByIdAndUpdate(
             req.params.id,
-            req.body,
+            updates,
             {
                 new: true,
                 runValidators: true
@@ -126,15 +158,15 @@ const updateRestaurant = async (req, res) => {
     }
 };
 
-
-// =====================================
-// DELETE RESTAURANT
-// =====================================
 const deleteRestaurant = async (req, res) => {
     try {
-        const restaurant = await Restaurant.findByIdAndDelete(
-            req.params.id
-        );
+        if (!isValidObjectId(req.params.id)) {
+            return res.status(400).json({
+                message: "Invalid restaurant ID"
+            });
+        }
+
+        const restaurant = await Restaurant.findByIdAndDelete(req.params.id);
 
         if (!restaurant) {
             return res.status(404).json({
@@ -154,7 +186,6 @@ const deleteRestaurant = async (req, res) => {
         });
     }
 };
-
 
 module.exports = {
     createRestaurant,

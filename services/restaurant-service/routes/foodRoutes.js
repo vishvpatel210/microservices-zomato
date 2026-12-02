@@ -8,7 +8,7 @@ const {
     getFoodById,
     updateFood,
     deleteFood
-} = require("../controllers/foodController");
+} = require("../controller/foodController");
 
 const router = express.Router();
 
